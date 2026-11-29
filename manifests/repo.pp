@@ -25,6 +25,13 @@ class zabbix::repo (
   String[1]                 $zabbix_version                    = $zabbix::params::zabbix_version,
 ) inherits zabbix::params {
   if $manage_repo {
+    # Zabbix 7.2 and newer moved the package repositories under stable/.
+    if versioncmp($zabbix_version, '7.2') >= 0 {
+      $repo_stability = 'stable/'
+    } else {
+      $repo_stability = ''
+    }
+
     case $facts['os']['family'] {
       'RedHat': {
         $majorrelease = $facts['os']['release']['major']
@@ -37,16 +44,15 @@ class zabbix::repo (
         # separate repository for it and has no non-supported repository.
         if $facts['os']['name'] == 'Amazon' {
           $_repo_location = $repo_location ? {
-            undef   => "https://repo.zabbix.com/zabbix/${zabbix_version}/amazonlinux/${majorrelease}/\$basearch/",
+            undef   => "https://repo.zabbix.com/zabbix/${zabbix_version}/${repo_stability}amazonlinux/${majorrelease}/\$basearch/",
             default => $repo_location,
           }
         } else {
           $_repo_location = $repo_location ? {
-            undef   => "https://repo.zabbix.com/zabbix/${zabbix_version}/rhel/${majorrelease}/\$basearch/",
+            undef   => "https://repo.zabbix.com/zabbix/${zabbix_version}/${repo_stability}rhel/${majorrelease}/\$basearch/",
             default => $repo_location,
           }
         }
-
         yumrepo { 'zabbix':
           name     => "Zabbix_${majorrelease}_${facts['os']['architecture']}",
           descr    => "Zabbix_${majorrelease}_${facts['os']['architecture']}",
@@ -107,7 +113,7 @@ class zabbix::repo (
         }
 
         $_repo_location = $repo_location ? {
-          undef   => "http://repo.zabbix.com/zabbix/${zabbix_version}/${operatingsystem}/",
+          undef   => "http://repo.zabbix.com/zabbix/${zabbix_version}/${repo_stability}${operatingsystem}/",
           default => $repo_location,
         }
 
