@@ -10,8 +10,6 @@ describe 'zabbix::repo' do
         facts
       end
 
-      zabbix_version = ENV.fetch('BEAKER_FACTER_zabbix_version', '7.0')
-
       case facts[:os]['family']
       when 'Archlinux', 'FreeBSD', 'Gentoo', 'AIX'
         # rubocop:disable RSpec/RepeatedExample
@@ -34,23 +32,36 @@ describe 'zabbix::repo' do
           it { is_expected.to contain_apt__source('zabbix').with_location('https://example.com/foo') }
         end
 
-        # Zabbix 7.2 and newer moved the package repositories under stable/.
-        repo_stability = (Gem::Version.new(zabbix_version) >= Gem::Version.new('7.2')) ? 'stable/' : ''
-
         %w[arm64 aarch64].each do |arch|
           context "on #{arch}" do
             let :facts do
               facts.merge(os: facts[:os].merge(architecture: arch))
             end
 
-            let :params do
-              {
-                zabbix_version: zabbix_version.to_s,
-                manage_repo: true,
-              }
+            context 'with Zabbix 7.0' do
+              let :params do
+                {
+                  zabbix_version: '7.0',
+                  manage_repo: true,
+                }
+              end
+
+              it { is_expected.to contain_apt__source('zabbix').with_location("http://repo.zabbix.com/zabbix/7.0/#{facts[:os]['name'].downcase}-arm64/") }
             end
 
-            it { is_expected.to contain_apt__source('zabbix').with_location("http://repo.zabbix.com/zabbix/#{zabbix_version}/#{repo_stability}#{facts[:os]['name'].downcase}-arm64/") }
+            # Zabbix 7.2 and newer have no separate repository for arm64.
+            %w[7.2 7.4 8.0].each do |version|
+              context "with Zabbix #{version}" do
+                let :params do
+                  {
+                    zabbix_version: version,
+                    manage_repo: true,
+                  }
+                end
+
+                it { is_expected.to contain_apt__source('zabbix').with_location("http://repo.zabbix.com/zabbix/#{version}/stable/#{facts[:os]['name'].downcase}/") }
+              end
+            end
           end
         end
 

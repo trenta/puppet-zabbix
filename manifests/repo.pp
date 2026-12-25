@@ -101,7 +101,8 @@ class zabbix::repo (
 
         if ($facts['os']['distro']['id'] == 'Raspbian') {
           $operatingsystem = 'raspbian'
-        } elsif ($facts['os']['architecture'] in ['arm64', 'aarch64']) {
+        } elsif $facts['os']['architecture'] in ['arm64', 'aarch64'] and versioncmp($zabbix_version, '7.2') < 0 {
+          # Zabbix older than 7.2 has a separate repository for arm64.
           # arm64 is the Debian name, but some facter versions report aarch64 instead
           $operatingsystem = "${downcase($facts['os']['name'])}-arm64"
         } else {
