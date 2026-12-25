@@ -32,6 +32,28 @@ describe 'zabbix::database::mysql' do
 
       sql_server = 'server.sql'
 
+      {
+        '7.0' => '/usr/share/zabbix-sql-scripts/mysql/',
+        '7.2' => '/usr/share/zabbix/sql-scripts/mysql/',
+        '8.0' => '/usr/share/zabbix/sql-scripts/mysql/',
+      }.each do |version, schema_path|
+        context "with the default schema path and zabbix version #{version}" do
+          let :params do
+            {
+              database_name: 'zabbix-server',
+              database_user: 'zabbix-server',
+              database_password: 'zabbix-server',
+              database_host: 'rspec.puppet.com',
+              zabbix_type: 'server',
+              zabbix_version: version,
+            }
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it { is_expected.to contain_exec('zabbix_server_create.sql').with_command(%r{^cd #{schema_path} && }) }
+        end
+      end
+
       context "when zabbix_type is server and zabbix version is #{zabbix_version}" do
         describe 'and database_port is defined' do
           let :params do

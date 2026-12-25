@@ -278,6 +278,38 @@ describe 'zabbix::web' do
 
         it { is_expected.to contain_apache__vhost('zabbix.example.com').with_mdomain(true) }
       end
+
+      {
+        '7.0' => '/usr/share/zabbix',
+        '7.2' => '/usr/share/zabbix/ui',
+        '8.0' => '/usr/share/zabbix/ui',
+      }.each do |version, ui_dir|
+        describe "with manage_vhost and zabbix_version #{version}" do
+          let :params do
+            super().merge(
+              manage_vhost: true,
+              zabbix_version: version,
+            )
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it { is_expected.to contain_apache__vhost('zabbix.example.com').with_docroot(ui_dir) }
+
+          ['', '/conf', '/api', '/include', '/include/classes'].each do |subdir|
+            it { is_expected.to contain_concat__fragment('zabbix.example.com-directories').with_content(%r{<Directory "#{ui_dir}#{subdir}">}) }
+          end
+
+          describe 'and apache_use_ssl' do
+            let :params do
+              super().merge(apache_use_ssl: true)
+            end
+
+            it { is_expected.to compile.with_all_deps }
+            it { is_expected.to contain_apache__vhost('zabbix.example.com').with_docroot(ui_dir) }
+            it { is_expected.to contain_apache__vhost('zabbix.example.com_nonssl').with_docroot(ui_dir) }
+          end
+        end
+      end
     end
   end
 end

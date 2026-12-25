@@ -37,6 +37,27 @@ describe 'zabbix::database::postgresql' do
 
       sql_server = 'server.sql'
 
+      {
+        '7.0' => '/usr/share/zabbix-sql-scripts/postgresql/',
+        '7.2' => '/usr/share/zabbix/sql-scripts/postgresql/',
+        '8.0' => '/usr/share/zabbix/sql-scripts/postgresql/',
+      }.each do |version, schema_path|
+        describe "default schema path for version #{version}" do
+          let(:params) do
+            super().merge(
+              database_name: 'zabbix-server',
+              database_user: 'zabbix-server',
+              database_password: 'zabbix-server',
+              zabbix_type: 'server',
+              zabbix_version: version,
+            )
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it { is_expected.to contain_exec('zabbix_create.sql').with_command(%r{^cd #{schema_path} && }) }
+        end
+      end
+
       describe "when version is #{zabbix_version}" do
         let(:params) { super().merge(zabbix_version: zabbix_version) }
 
